@@ -604,7 +604,7 @@ class CssToInlineStyles
                         }
 
                         // store original styles
-                        $propertyStorage->attach($element, $originalStyle);
+                        $propertyStorage[$element] = $originalStyle;
 
                         // clear the styles
                         $element->setAttribute('style', '');

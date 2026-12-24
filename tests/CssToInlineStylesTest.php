@@ -122,6 +122,7 @@ EOF;
      *
      * @dataProvider getMediaQueries
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('getMediaQueries')]
     public function testMediaQueries($html, $expected)
     {
         $this->cssToInlineStyles->setUseInlineStylesBlock(true);
@@ -132,7 +133,7 @@ EOF;
     /**
      * @return array
      */
-    public function getMediaQueries()
+    public static function getMediaQueries()
     {
         return [
             [
