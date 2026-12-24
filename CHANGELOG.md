@@ -1,3 +1,13 @@
+# Changelog (unreleased)
+
+* drop support for PHP < 7.1
+* use "voku/simple_html_dom" >= 5.1.9 and support "symfony/css-selector" 6, 7 and 8
+* fix: `<!--?xml encoding="UTF-8" ?-->` is no longer added to the output with libxml >= 2.14
+* fix: `convert(true)` returns well-formed XHTML again, e.g. `<br />` instead of `<br>`
+* fix PHP 8.4 deprecations (implicit nullable parameters)
+* the output has no additional line breaks between the tags anymore
+
+
 # Changelog 2.0.3 (2020-02-23)
 
 * update "symfony/css-selector"

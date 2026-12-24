@@ -16,9 +16,25 @@ class CssToInlineStyles
     /**
      * regular expression: css media queries
      *
+     * INFO: "voku/simple_html_dom" replaces the "@" in the DOM with "SHDOM_AT"
+     *
      * @var string
      */
-    private static $cssMediaQueriesRegEx = '#(?:____SIMPLE_HTML_DOM__VOKU__AT____|@)media\\s+(?:only\\s)?(?:[\\s{\\(]|screen|all)\\s?[^{]+{.*}\\s*}\\s*#misuU';
+    private static $cssMediaQueriesRegEx = '#(?:SHDOM_AT|@)media\\s+(?:only\\s)?(?:[\\s{\\(]|screen|all)\\s?[^{]+{.*}\\s*}\\s*#misuU';
+
+    /**
+     * regular expression: names of the elements without content
+     *
+     * @var string
+     */
+    private static $voidElementNamesRegEx = '(?:area|base|br|col|command|embed|hr|img|input|keygen|link|meta|param|source|track|wbr)(?=[\s/>])';
+
+    /**
+     * regular expression: the rest of a tag, a ">" in an attribute value is not its end
+     *
+     * @var string
+     */
+    private static $tagRestRegEx = '(?:"[^"]*"|\'[^\']*\'|[^"\'>])*+';
 
     /**
      * regular expression: css charset
@@ -150,7 +166,7 @@ class CssToInlineStyles
      * @param string|null $html the HTML to process
      * @param string|null $css  the CSS to use
      */
-    public function __construct(string $html = null, string $css = null)
+    public function __construct(?string $html = null, ?string $css = null)
     {
         if ($html !== null) {
             $this->setHTML($html);
@@ -179,7 +195,7 @@ class CssToInlineStyles
      *
      * @return string
      */
-    public function convert(bool $outputXHTML = false, int $libXMLExtraOptions = null, $path = null): string
+    public function convert(bool $outputXHTML = false, ?int $libXMLExtraOptions = null, $path = null): string
     {
         // validate
         if (!$this->html) {
@@ -233,7 +249,7 @@ class CssToInlineStyles
 
         // should we output XHTML?
         if ($outputXHTML === true) {
-            return $dom->xml();
+            return $this->closeVoidElements($dom->xml());
         }
 
         // just regular HTML 4.01 as it should be used in newsletters
@@ -919,6 +935,23 @@ class CssToInlineStyles
                 }
             }
         }
+    }
+
+    /**
+     * Close elements like "<br>", because "HtmlDomParser->xml()" removes their end tags.
+     *
+     * @param string $xhtml
+     *
+     * @return string
+     */
+    private function closeVoidElements(string $xhtml): string
+    {
+        // comments, CDATA and all other tags are skipped as a whole, so their content is not changed
+        $regEx = '#(?:<!--.*?-->|<!\[CDATA\[.*?\]\]>|<(?!' . self::$voidElementNamesRegEx . ')[a-z/!?]' . self::$tagRestRegEx . '>)(*SKIP)(*FAIL)'
+                 . '|<(' . self::$voidElementNamesRegEx . self::$tagRestRegEx . ')(?<!/)>#si';
+
+        // keep the output if PCRE gives up, e.g. because of its limits
+        return \preg_replace($regEx, '<$1 />', $xhtml) ?? $xhtml;
     }
 
     /**
