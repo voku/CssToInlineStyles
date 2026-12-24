@@ -5,7 +5,7 @@
 * the output has no additional line breaks between the tags anymore
 * fix: `<!--?xml encoding="UTF-8" ?-->` is no longer added to the output with libxml >= 2.14
 * fix: `convert(true)` returns well-formed XHTML again, e.g. `<br />` instead of `<br>`
-* fix PHP 8.4 deprecations (implicit nullable parameters)
+* fix deprecations of PHP 8.4 (implicit nullable parameters) and PHP 8.5 ("SplObjectStorage->attach()")
 
 
 # Changelog 2.0.3 (2020-02-23)
