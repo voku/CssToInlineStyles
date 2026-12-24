@@ -18,12 +18,12 @@ final class CssToInlineStylesTest extends \PHPUnit\Framework\TestCase
      */
     protected $cssToInlineStyles;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         $this->cssToInlineStyles = new CssToInlineStyles();
     }
 
-    protected function teardown()
+    protected function tearDown(): void
     {
         $this->cssToInlineStyles = null;
     }
@@ -40,12 +40,12 @@ final class CssToInlineStylesTest extends \PHPUnit\Framework\TestCase
     {
         $html = '<h1></h1><div mc:edit="body_content" style="display: block;"><span>test</span></div>';
         $css = 'div { display: none; }';
-        $expected = '<h1></h1>' . "\n" . '<div mc:edit="body_content" style="display: block;"><span>test</span></div>';
+        $expected = '<h1></h1><div mc:edit="body_content" style="display: block;"><span>test</span></div>';
         $this->runHTMLToCSS($html, $css, $expected);
 
         $html = '<h1></h1><div mc:edit="body_content" style=""><span>test</span></div>';
         $css = 'div { display: none; }';
-        $expected = '<h1></h1>' . "\n" . '<div mc:edit="body_content" style="display: none;"><span>test</span></div>';
+        $expected = '<h1></h1><div mc:edit="body_content" style="display: none;"><span>test</span></div>';
         $this->runHTMLToCSS($html, $css, $expected);
 
         $html = '<p class="one"></p>';
@@ -521,7 +521,22 @@ EOF;
         $this->cssToInlineStyles->setCSS($css);
         $actual = $this->cssToInlineStyles->convert(true);
 
-        static::assertContains('<img></img>', $actual);
+        static::assertSame('<a style="display: block;"><img /></a>', $actual);
+    }
+
+    public function testXHTMLOutputIsWellFormed()
+    {
+        $html = '<div><!-- <img alt="c"> --><p title="a>b">x<br>y</p><hr class="a>b"><script>var x = "<hr class=c>";</script></div>';
+
+        $this->cssToInlineStyles->setHTML($html);
+        $this->cssToInlineStyles->setCSS('p { color: red; }');
+        $actual = $this->cssToInlineStyles->convert(true);
+
+        static::assertStringContainsString('x<br />y', $actual);
+        static::assertStringContainsString('<hr class="a>b" />', $actual);
+        static::assertStringContainsString('<!-- <img alt="c"> -->', $actual);
+        static::assertStringContainsString('var x = "<hr class=c>";', $actual);
+        static::assertTrue((new \DOMDocument())->loadXML($actual));
     }
 
     public function testCleanup()
@@ -537,7 +552,7 @@ EOF;
     {
         $html = '<style>div { top: 1em; }</style><style>div { left: 1em; }</style><div id="id" class="className"> id="foo" class="bar" </div>';
         $css = ' #id { display: inline; } .className { margin-right: 10px; }';
-        $expected = '<style>div { top: 1em; }</style>' . "\n" . '<style>div { left: 1em; }</style>' . "\n\n" . '<div style="top: 1em; left: 1em; margin-right: 10px; display: inline;"> id="foo" class="bar" </div>';
+        $expected = '<style>div { top: 1em; }</style><style>div { left: 1em; }</style><div style="top: 1em; left: 1em; margin-right: 10px; display: inline;"> id="foo" class="bar" </div>';
         $this->cssToInlineStyles->setUseInlineStylesBlock(true);
         $this->cssToInlineStyles->setStripOriginalStyleTags(false);
         $this->cssToInlineStyles->setCleanup(true);
@@ -551,14 +566,14 @@ EOF;
     {
         $html = '<style class="cleanup">div { top: 1em; }</style><style>.cleanup { top: 1em; } div { left: 1em; }</style><div id="id" class="className"> id="foo" class="bar" </div>';
         $css = ' #id { display: inline; } .className { margin-right: 10px; }';
-        $expected = '<style>.cleanup { top: 1em; } div { left: 1em; }</style>' . "\n" . '<div style="left: 1em; margin-right: 10px; display: inline;"> id="foo" class="bar" </div>';
+        $expected = '<style>.cleanup { top: 1em; } div { left: 1em; }</style><div style="left: 1em; margin-right: 10px; display: inline;"> id="foo" class="bar" </div>';
         $this->cssToInlineStyles->setUseInlineStylesBlock(true);
         $this->cssToInlineStyles->setStripOriginalStyleTags(false);
         $this->cssToInlineStyles->setCleanup(true);
         $this->cssToInlineStyles->setHTML($html);
         $this->cssToInlineStyles->setCSS($css);
         $actual = $this->cssToInlineStyles->convert();
-        static::assertSame($this->normalizeString($expected), $actual);
+        static::assertSame($this->normalizeString($expected), $this->normalizeString($actual));
     }
 
     public function testEqualSpecificity()
@@ -602,14 +617,14 @@ EOF;
         $this->cssToInlineStyles->setEncoding('ISO-8859-1');
         $result = $this->runHTMLToCSS($html, $css, $expected);
 
-        static::assertContains('<p>H', $result);
-        static::assertContains('Iñtërnâtiônàlizætiøn', $result);
+        static::assertStringContainsString('<p>H', $result);
+        static::assertStringContainsString('Iñtërnâtiônàlizætiøn', $result);
     }
 
     public function testEncodingUtf8()
     {
         $testString = \file_get_contents(__DIR__ . '/fixtures/test1Utf8.txt');
-        static::assertContains('Iñtërnâtiônàlizætiøn', $testString);
+        static::assertStringContainsString('Iñtërnâtiônàlizætiøn', $testString);
 
         $html = '<p>' . $testString . '</p>';
         $css = '';
@@ -618,13 +633,13 @@ EOF;
         $this->cssToInlineStyles->setEncoding('UTF-8');
         $result = $this->runHTMLToCSS($html, $css, $expected);
 
-        static::assertContains('<p>Hírek', $result);
-        static::assertContains('Iñtërnâtiônàlizætiøn', $result);
+        static::assertStringContainsString('<p>Hírek', $result);
+        static::assertStringContainsString('Iñtërnâtiônàlizætiøn', $result);
     }
 
     public function testNoHtml()
     {
-        $this->expectException('Exception');
+        $this->expectException(\Exception::class);
         $this->expectExceptionMessage('No HTML provided.');
 
         $this->cssToInlineStyles->setHTML('');
@@ -640,17 +655,13 @@ EOF;
         $this->cssToInlineStyles->setHTML($html);
         $this->cssToInlineStyles->setCSS('');
 
-        static::assertNotContains('<?xml', $this->cssToInlineStyles->convert(true));
+        static::assertStringNotContainsString('<?xml', $this->cssToInlineStyles->convert(true));
     }
 
     public function testXMLHeaderIsRemovedv2()
     {
         $html = '<html><body><p>Foo</p></body>';
-        $expected = '<html>
-  <body>
-    <p>Foo</p>
-  </body>
-</html>';
+        $expected = '<html><body><p>Foo</p></body></html>';
         $this->cssToInlineStyles->setHTML($html);
         $this->cssToInlineStyles->setCSS('');
         $actual = $this->cssToInlineStyles->convert(true);
@@ -763,7 +774,7 @@ background-image: url(\'data:image/jpg;base64,/9j/4QAYRXhpZgAASUkqAAgAA//Z\'); }
     {
         $html = '<p>This is a test heading with various things such as <strong>bold</strong>, <span style="text-decoration: underline;"><strong>bold-underline</strong></span><strong></strong>, <em>italics</em>, and various other cool things.</p><p>Штампы гіст Эйн тэст!</p>';
         $css = 'p { color: "red" }';
-        $expected = '<p style="color: \'red\';">This is a test heading with various things such as <strong>bold</strong>, <span style="text-decoration: underline;"><strong>bold-underline</strong></span><strong></strong>, <em>italics</em>, and various other cool things.</p>' . "\n" . '<p style="color: \'red\';">Штампы гіст Эйн тэст!</p>';
+        $expected = '<p style="color: \'red\';">This is a test heading with various things such as <strong>bold</strong>, <span style="text-decoration: underline;"><strong>bold-underline</strong></span><strong></strong>, <em>italics</em>, and various other cool things.</p><p style="color: \'red\';">Штампы гіст Эйн тэст!</p>';
         $this->cssToInlineStyles->setUseInlineStylesBlock(true);
         $this->cssToInlineStyles->setStripOriginalStyleTags(true);
         $this->cssToInlineStyles->setExcludeMediaQueries(true);
@@ -824,9 +835,9 @@ background-image: url(\'data:image/jpg;base64,/9j/4QAYRXhpZgAASUkqAAgAA//Z\'); }
 <p></p>
 HTML;
         $css = 'p { margin: 10px; }';
-        $this->runHTMLToCSS($html, $css, '<style>' . "\n" . '    p {' . "\n" . '        padding: 10px;' . "\n" . '    }' . "\n" . '</style>' . "\n\n" . '<p style="margin: 10px;"></p>');
+        $this->runHTMLToCSS($html, $css, '<style>' . "\n" . '    p {' . "\n" . '        padding: 10px;' . "\n" . '    }' . "\n" . '</style>' . "\n" . '<p style="margin: 10px;"></p>');
         $this->cssToInlineStyles->setUseInlineStylesBlock(true);
-        $this->runHTMLToCSS($html, $css, '<style>' . "\n" . '    p {' . "\n" . '        padding: 10px;' . "\n" . '    }' . "\n" . '</style>' . "\n\n" . '<p style="margin: 10px; padding: 10px;"></p>');
+        $this->runHTMLToCSS($html, $css, '<style>' . "\n" . '    p {' . "\n" . '        padding: 10px;' . "\n" . '    }' . "\n" . '</style>' . "\n" . '<p style="margin: 10px; padding: 10px;"></p>');
     }
 
     public function testSimpleStyleTagsInHtml()
