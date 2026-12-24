@@ -33,6 +33,7 @@ final class SpecificityTest extends \PHPUnit\Framework\TestCase
      *
      * @dataProvider getCompareTestData
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('getCompareTestData')]
     public function testCompare(Specificity $a, Specificity $b, $result)
     {
         static::assertSame($result, $a->compareTo($b));
@@ -41,7 +42,7 @@ final class SpecificityTest extends \PHPUnit\Framework\TestCase
     /**
      * @return array
      */
-    public function getCompareTestData()
+    public static function getCompareTestData()
     {
         return [
             [new Specificity(0, 0, 0), new Specificity(0, 0, 0), 0],
@@ -63,6 +64,7 @@ final class SpecificityTest extends \PHPUnit\Framework\TestCase
      *
      * @dataProvider getSelectorData
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('getSelectorData')]
     public function testFromSelector($selector, $result)
     {
         $specificity = Specificity::fromSelector($selector);
@@ -72,7 +74,7 @@ final class SpecificityTest extends \PHPUnit\Framework\TestCase
     /**
      * @return array
      */
-    public function getSelectorData()
+    public static function getSelectorData()
     {
         return [
             ['*', [0, 0, 0]],
@@ -92,6 +94,7 @@ final class SpecificityTest extends \PHPUnit\Framework\TestCase
      *
      * @dataProvider getSkippedSelectorData
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('getSkippedSelectorData')]
     public function testSkippedFromSelector($selector, $result)
     {
         static::markTestSkipped(
@@ -105,7 +108,7 @@ final class SpecificityTest extends \PHPUnit\Framework\TestCase
     /**
      * @return array
      */
-    public function getSkippedSelectorData()
+    public static function getSkippedSelectorData()
     {
         return [
             ['#s12:not(FOO)', [1, 0, 1]],
