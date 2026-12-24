@@ -23,11 +23,18 @@ class CssToInlineStyles
     private static $cssMediaQueriesRegEx = '#(?:SHDOM_AT|@)media\\s+(?:only\\s)?(?:[\\s{\\(]|screen|all)\\s?[^{]+{.*}\\s*}\\s*#misuU';
 
     /**
-     * regular expression: start tag of an element without content, but not in a comment or in CDATA
+     * regular expression: names of the elements without content
      *
      * @var string
      */
-    private static $voidElementRegEx = '#(?:<!--.*?-->|<!\[CDATA\[.*?\]\]>)(*SKIP)(*FAIL)|<(area|base|br|col|command|embed|hr|img|input|keygen|link|meta|param|source|track|wbr)\b((?:"[^"]*"|\'[^\']*\'|[^"\'>])*+)(?<!/)>#si';
+    private static $voidElementNamesRegEx = '(?:area|base|br|col|command|embed|hr|img|input|keygen|link|meta|param|source|track|wbr)(?=[\s/>])';
+
+    /**
+     * regular expression: the rest of a tag, a ">" in an attribute value is not its end
+     *
+     * @var string
+     */
+    private static $tagRestRegEx = '(?:"[^"]*"|\'[^\']*\'|[^"\'>])*+';
 
     /**
      * regular expression: css charset
@@ -939,8 +946,12 @@ class CssToInlineStyles
      */
     private function closeVoidElements(string $xhtml): string
     {
+        // comments, CDATA and all other tags are skipped as a whole, so their content is not changed
+        $regEx = '#(?:<!--.*?-->|<!\[CDATA\[.*?\]\]>|<(?!' . self::$voidElementNamesRegEx . ')[a-z/!?]' . self::$tagRestRegEx . '>)(*SKIP)(*FAIL)'
+                 . '|<(' . self::$voidElementNamesRegEx . self::$tagRestRegEx . ')(?<!/)>#si';
+
         // keep the output if PCRE gives up, e.g. because of its limits
-        return \preg_replace(self::$voidElementRegEx, '<$1$2 />', $xhtml) ?? $xhtml;
+        return \preg_replace($regEx, '<$1 />', $xhtml) ?? $xhtml;
     }
 
     /**

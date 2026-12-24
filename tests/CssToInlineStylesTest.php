@@ -526,7 +526,7 @@ EOF;
 
     public function testXHTMLOutputIsWellFormed()
     {
-        $html = '<div><!-- <img alt="c"> --><p title="a>b">x<br>y</p><hr class="a>b"><script>var x = "<hr class=c>";</script></div>';
+        $html = '<div><!-- <img alt="c"> --><p title="a>b">x<br>y</p><hr class="a>b"><i title="a<img src=x>b">z</i><br-widget>w</br-widget><script>var x = "<hr class=c>";</script></div>';
 
         $this->cssToInlineStyles->setHTML($html);
         $this->cssToInlineStyles->setCSS('p { color: red; }');
@@ -534,8 +534,12 @@ EOF;
 
         static::assertStringContainsString('x<br />y', $actual);
         static::assertStringContainsString('<hr class="a>b" />', $actual);
+        static::assertStringContainsString('<i title="a<img src=x>b">z</i><br-widget>w</br-widget>', $actual);
         static::assertStringContainsString('<!-- <img alt="c"> -->', $actual);
         static::assertStringContainsString('var x = "<hr class=c>";', $actual);
+
+        // "simple_html_dom" does not escape "<" in attribute values
+        $actual = \str_replace('a<img src=x>b', 'a&lt;img src=x>b', $actual);
         static::assertTrue((new \DOMDocument())->loadXML($actual));
     }
 
